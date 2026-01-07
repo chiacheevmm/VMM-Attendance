@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 Attendance System</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.19.3/package/dist/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f4f8;
+            color: #333;
+        }
+        .container {
+            background-color: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 1400px;
+            margin: 0 auto;
+            display: none; /* Hidden until login */
+        }
+        .login-container {
+            max-width: 400px;
+            margin: 50px auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #3498db;
+        }
+        h2 {
+            color: #2980b9;
+            margin-top: 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: center;
+        }
+        th {
+            background-color: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;      
+        }
+        .holiday {
+            background-color: #fff9e6;
+        }
+        .controls {
+            margin: 25px 0;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        button {
+            padding: 10px 18px;
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        button:hover {
+            background-color: #27ae60;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        select, input, textarea {
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            font-size: 14px;
+        }
+        textarea {
+            width: 100%;
+            min-height: 60px;
+            resize: vertical;
+        }
+        .login-btn {
+            width: 100%;
+            margin-top: 20px;
+            font-size: 16px;
+        }
+        .staff-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .staff-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            width: 170px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+            background-color: white;
+        }
+        .staff-card.selected {
+            border-color: #3498db;
+            background-color: #ebf5fb;
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.2);
+            transform: translateY(-5px);
+        }
+        .staff-card h3 {
+            margin: 10px 0 5px;
+            color: #2c3e50;
+        }
+        .staff-card p {
+            margin: 5px 0;
+            color: #7f8c8d;
+        }
+        .remarks-cell {
+            min-width: 200px;
+        }
+        .status-select {
+            min-width: 140px;
+        }
+        .leave-counts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .leave-type {
+            padding: 10px 15px;
+            background-color: white;
+            border-radius: 6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            min-width: 180px;
+        }
+        .leave-type h4 {
+            margin: 0 0 8px;
+            color: #2c3e50;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+        .leave-type .remaining {
+            font-weight: bold;
+            color: #27ae60;
+            font-size: 18px;
+        }
+        .half-day-option {
+            background-color: #e8f4fd;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 25px;
+            border-radius: 10px;
+            width: 500px;
+            max-width: 90%;
+        }
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            border-bottom: 1px dotted #3498db;
+            cursor: help;
+        }
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 250px;
+            background-color: #555;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 10px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -125px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 14px;
+            font-weight: normal;
+        }
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+        .password-container {
+            display: none;
+            gap: 10px;
+            align-items: center;
+            margin-left: auto;
+        }
+        .locked {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+        .carry-forward-btn {
+            background-color: #9b59b6;
+        }
+        .carry-forward-btn:hover {
+            background-color: #8e44ad;
+        }
+        .carry-forward-input {
+            margin-bottom: 15px;
+        }
+        .carry-forward-input label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .carry-forward-password {
+            margin: 15px 0;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .show-password-btn {
+            background-color: #f39c12;
+        }
+        .show-password-btn:hover {
+            background-color: #e67e22;
+        }
+        .leave-dates {
+            margin-top: 8px;
+            max-height: 150px;
+            overflow-y: auto;
+            border-top: 1px solid #eee;
+            padding-top: 8px;
+        }
+        .leave-date-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px solid #f5f5f5;
+            font-size: 12px;
+        }
+        .leave-date-item:last-child {
+            border-bottom: none;
+        }
+        .show-dates-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+            margin-top: 5px;
+            transition: all 0.2s;
+        }
+        .show-dates-btn:hover {
+            background-color: #2980b9;
+        }
+        .user-info {
+            text-align: center;
+            margin: 15px 0;
+            font-size: 18px;
+            color: #2c3e50;
+        }
+        .logout-btn {
+            background-color: #e74c3c;
+            margin-left: auto;
+        }
+        .logout-btn:hover {
+            background-color: #c0392b;
+        }
+        .login-options {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .login-option {
+            flex: 1;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .login-option:hover {
+            background-color: #e8f4fd;
+            transform: translateY(-5px);
+        }
+        .login-option h3 {
+            color: #3498db;
+            margin-bottom: 10px;
+        }
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .staff-card {
+                width: calc(50% - 20px);
+            }
+            .password-container {
+                margin-left: 0;
+                width: 100%;
+            }
+            .login-options {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="login-container" id="loginContainer">
+        <h1>2026 Attendance System</h1>
+        <h3>Welcome to the Attendance Management System</h3>
+        
+        <div class="login-options">
+            <div class="login-option" id="staffLoginOption">
+                <h3>Staff Login</h3>
+                <p>View and manage your own attendance</p>
+            </div>
+            <div class="login-option" id="adminLoginOption">
+                <h3>Admin Login</h3>
+                <p>Manage all staff attendance</p>
+            </div>
+        </div>
+        
+        <!-- Staff Login Form -->
+        <div id="staffLoginForm" style="display: none; margin-top: 20px;">
+            <select id="staffSelect" style="width: 100%; margin-bottom: 15px;">
+                <option value="">Select your name</option>
+                <!-- Staff options will be populated by JavaScript -->
+            </select>
+            <input type="password" id="staffPassword" placeholder="Enter your personal password" style="width: 100%; margin-bottom: 15px;">
+            <div id="staffLoginMessage" style="color: #e74c3c; margin-bottom: 10px; display: none;"></div>
+            <button class="login-btn" id="staffLoginBtn">Staff Login</button>
+            <button class="login-btn" style="background-color: #7f8c8d; margin-top: 10px;" onclick="showLoginOptions()">Back</button>
+        </div>
+        
+        <!-- Admin Login Form -->
+        <div id="adminLoginForm" style="display: none; margin-top: 20px;">
+            <input type="password" id="adminPassword" placeholder="Enter admin password" style="width: 100%; margin-bottom: 15px;">
+            <div id="adminLoginMessage" style="color: #e74c3c; margin-bottom: 10px; display: none;"></div>
+            <button class="login-btn" id="adminLoginBtn">Admin Login</button>
+            <button class="login-btn" style="background-color: #7f8c8d; margin-top: 10px;" onclick="showLoginOptions()">Back</button>
+        </div>
+        
+        <div style="margin-top: 30px; font-size: 12px; color: #7f8c8d;">
+            <p>For first-time login, use your employee ID as password. Change it after login.</p>
+        </div>
+    </div>
+
+    <!-- Main Attendance System -->
+    <div class="container" id="mainContainer">
+        <h1>2026 Attendance System</h1>
+        
+        <div class="user-info">
+            <span id="currentUserName">User</span> | 
+            <span id="currentUserRole">Role</span> |
+            <button class="logout-btn" id="logoutBtn">Logout</button>
+        </div>
+        
+        <!-- Only show staff selector for admin -->
+        <div id="adminControls" style="display: none;">
+            <div class="staff-selector" id="staffSelector">
+                <!-- Staff cards will be generated here -->
+            </div>
+            
+            <div class="controls">
+                <button id="exportExcel">Export to Excel</button>
+                <button id="carryForwardBtn" class="carry-forward-btn">Set Carry Forward Leave</button>
+                <select id="monthSelect">
+                    <option value="0">January</option>
+                    <option value="1">February</option>
+                    <option value="2">March</option>
+                    <option value="3">April</option>
+                    <option value="4">May</option>
+                    <option value="5">June</option>
+                    <option value="6">July</option>
+                    <option value="7">August</option>
+                    <option value="8">September</option>
+                    <option value="9">October</option>
+                    <option value="10">November</option>
+                    <option value="11">December</option>
+                </select>
+                <input type="text" id="employeeSearch" placeholder="Search employee..." onkeyup="filterStaff()">
+                
+                <div class="password-container" id="passwordContainer">
+                    <input type="password" id="passwordInput" placeholder="Enter admin password to edit">
+                    <button id="unlockBtn">Unlock Editing</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Staff user controls (simplified) -->
+        <div id="staffControls" style="display: none;">
+            <div class="controls">
+                <button id="exportMyExcel">Export My Attendance</button>
+                <select id="myMonthSelect">
+                    <option value="0">January</option>
+                    <option value="1">February</option>
+                    <option value="2">March</option>
+                    <option value="3">April</option>
+                    <option value="4">May</option>
+                    <option value="5">June</option>
+                    <option value="6">July</option>
+                    <option value="7">August</option>
+                    <option value="8">September</option>
+                    <option value="9">October</option>
+                    <option value="10">November</option>
+                    <option value="11">December</option>
+                </select>
+                <button id="changePasswordBtn" style="background-color: #3498db;">Change Password</button>
+            </div>
+        </div>
+        
+        <div id="selectedStaffInfo">
+            <h2>Selected Staff: <span id="currentStaffName">None</span></h2>
+            <div class="leave-counts" id="leaveCounts">
+                <!-- Leave counts will be generated here -->
+            </div>
+        </div>
+        
+        <table id="attendanceTable">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Day</th>
+                    <th>Status</th>
+                    <th class="remarks-cell">Remarks</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- Calendar will be generated here -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div id="changePasswordModal" class="modal">
+        <div class="modal-content">
+            <h2>Change Password</h2>
+            <div style="margin-bottom: 15px;">
+                <label for="oldPassword">Current Password:</label>
+                <input type="password" id="oldPassword" placeholder="Enter current password" style="width: 100%; margin-top: 5px;">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label for="newPassword">New Password:</label>
+                <input type="password" id="newPassword" placeholder="Enter new password" style="width: 100%; margin-top: 5px;">
+            </div>
+            <div style="margin-bottom: 20px;">
+                <label for="confirmPassword">Confirm New Password:</label>
+                <input type="password" id="confirmPassword" placeholder="Confirm new password" style="width: 100%; margin-top: 5px;">
+            </div>
+            <div id="passwordMessage" style="color: #e74c3c; margin-bottom: 10px; display: none;"></div>
+            <div style="text-align: right;">
+                <button id="savePasswordBtn">Change Password</button>
+                <button id="closePasswordModal" style="background-color: #e74c3c; margin-left: 10px;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Carry Forward Modal (Admin only) -->
+    <div id="carryForwardModal" class="modal">
+        <div class="modal-content">
+            <h2>Set Annual Leave Carry Forward</h2>
+            
+            <div class="carry-forward-password">
+                <label for="carryForwardPassword">Enter Admin Password to Modify Carry Forward Leave:</label>
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                    <input type="password" id="carryForwardPassword" placeholder="Admin Password" style="flex: 1;">
+                    <button id="verifyCarryForwardPassword">Verify</button>
+                </div>
+            </div>
+            
+            <div id="carryForwardStaffList" style="display: none;">
+                <!-- Staff list for carry forward will be generated here -->
+            </div>
+            <div style="margin-top: 20px; text-align: right; display: none;" id="carryForwardActions">
+                <button id="saveCarryForwardBtn">Save</button>
+                <button id="closeCarryForwardModal" style="background-color: #e74c3c; margin-left: 10px;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Staff data with personal passwords
+        const staffMembers = [
+            { id: 5, name: "Krishnan Veloo Marcel", department:"PD", position: "Service Engineer", joinDate: "2020/11/02", gender: "male", password: "5" },
+            { id: 10, name: "You Qi Qiang", department:"TS&Sales", position: "Senior Manager", joinDate: "2022/07/12", gender: "male", password: "10" },
+            { id: 12, name: "Ng Chia Chee", department:"Logistic", position: "Office Manager", joinDate: "2024/07/02", gender: "female", password: "12" },
+            { id: 15, name: "Ng Wen Hong", department:"PD", position: "Service Engineer", joinDate: "2024/09/02", gender: "male", password: "15" },
+            { id: 17, name: "Ong Kee Wai", department:"Sales", position: "Sales Manager", joinDate: "2024/11/23", gender: "male", password: "17" },
+            { id: 18, name: "Lee Tak Yih", department:"Sales", position: "Sales Manager", joinDate: "2025/01/02", gender: "male", password: "18" },
+            { id: 19, name: "Ong Guan Leong", department:"TS", position: "Technical Support", joinDate: "2025/05/24", gender: "male", password: "19" },
+            { id: 20, name: "Lau Xin Yee", department:"Logistic", position: "Administrative Assistant", joinDate: "2025/07/21", gender: "female", password: "20" },			
+            { id: 21, name: "Au Kum Kim", department:"PD", position: "Production Engineer", joinDate: "2025/10/21", gender: "male", password: "21" },
+        ];
+
+        // Updated Penang public holidays 2026
+        const holidays = [
+            { date: '2026/1/1', name: "New Year's Day" },
+            { date: '2026/2/1', name: "Thaipusam" },
+            { date: '2026/2/2', name: "Thaipusam Holiday" },
+            { date: '2026/2/17', name: "Chinese New Year" },
+            { date: '2026/2/18', name: "Chinese New Year Holiday" },
+            { date: '2026/3/7', name: "Nuzul Al-Quran" },
+            { date: '2026/3/21', name: "Hari Raya Aidilfitri" },
+            { date: '2026/3/22', name: "Hari Raya Aidilfitri Holiday" },
+            { date: '2026/3/23', name: "Hari Raya Aidilfitri Holiday" },
+            { date: '2026/5/1', name: "Labour Day" },
+            { date: '2026/5/27', name: "Hari Raya Haji" },
+            { date: '2026/5/31', name: "Wesak Day" },
+            { date: '2026/6/1', name: "Agong's Birthday" },
+            { date: '2026/6/1', name: "Wesak Day Holiday" },
+            { date: '2026/6/17', name: "Awal Muharram" },
+            { date: '2026/7/7', name: "Georgetown World Heritage City Day" },
+            { date: '2026/7/11', name: "Penang Governor's Birthday" },
+            { date: '2026/8/25', name: "Prophet Muhammad's Birthday" },
+            { date: '2026/8/31', name: "Merdeka Day" },
+            { date: '2026/9/16', name: "Malaysia Day" },
+            { date: '2026/11/8', name: "Deepavali" },
+            { date: '2026/11/9', name: "Deepavali Holiday" },
+            { date: '2026/12/25', name: "Christmas Day" }
+        ];
+
+        // Leave entitlements
+        const leaveEntitlements = {
+            annual: (joinDate) => {
+                const joinDateObj = new Date(joinDate);
+                const joinYear = joinDateObj.getFullYear();
+                const joinMonth = joinDateObj.getMonth() + 1;
+                const currentYear = 2026;
+                
+                const yearsIn2026 = currentYear - joinYear;
+                let annualLeave = 12;
+                
+                if (joinMonth < 10) {
+                    if (yearsIn2026 >= 2) {
+                        const blockNumber = Math.floor((yearsIn2026 - 2) / 2) + 1;
+                        annualLeave += blockNumber;
+                    }
+                } else {
+                    if (yearsIn2026 >= 3) {
+                        const blockNumber = Math.floor((yearsIn2026 - 3) / 2) + 1;
+                        annualLeave += blockNumber;
+                    }
+                }
+                
+                return Math.min(annualLeave, 18);
+            },
+            
+            sick: (joinDate) => {
+                const joinDateObj = new Date(joinDate);
+                const joinYear = joinDateObj.getFullYear();
+                const currentYear = 2026;
+                const yearsOfService = currentYear - joinYear;
+                
+                if (yearsOfService <= 2) {
+                    return 14;
+                } else if (yearsOfService >= 3 && yearsOfService <= 5) {
+                    return 18;
+                } else if (yearsOfService >= 6) {
+                    return 22;
+                }
+                return 14;
+            },
+            
+            hospitalization: 60,
+            maternity: 98,
+            paternity: 7,
+            matrimonial: 3,
+            bereavement: 3
+        };
+
+        // Global variables
+        let attendanceData = {};
+        let selectedStaffId = null;
+        let currentMonth = 0;
+        let isUnlocked = false;
+        let isCarryForwardUnlocked = false;
+        let currentUser = null;
+        let isAdmin = false;
+        const ADMIN_PASSWORD = "admin123"; // Admin password
+
+        // Initialize staff data structure
+        function initializeStaffData() {
+            staffMembers.forEach(staff => {
+                if (!attendanceData[staff.id]) {
+                    attendanceData[staff.id] = {
+                        personalPassword: staff.password, // Store personal password
+                        leaves: {
+                            annual: { 
+                                taken: 0, 
+                                entitled: leaveEntitlements.annual(staff.joinDate),
+                                carriedForward: 0
+                            },
+                            sick: { taken: 0, entitled: leaveEntitlements.sick(staff.joinDate) },
+                            hospitalization: { taken: 0, entitled: leaveEntitlements.hospitalization },
+                            maternity: { taken: 0, entitled: leaveEntitlements.maternity },
+                            paternity: { taken: 0, entitled: leaveEntitlements.paternity },
+                            matrimonial: { taken: 0, entitled: leaveEntitlements.matrimonial },
+                            bereavement: { taken: 0, entitled: leaveEntitlements.bereavement },
+                            unpaid: { taken: 0 }
+                        },
+                        records: {},
+                        leaveDates: {
+                            annual: [],
+                            sick: [],
+                            hospitalization: [],
+                            maternity: [],
+                            paternity: [],
+                            matrimonial: [],
+                            bereavement: [],
+                            unpaid: []
+                        }
+                    };
+                }
+            });
+            
+            // Load from localStorage
+            const savedData = localStorage.getItem('Attendance2026');
+            if (savedData) {
+                const parsedData = JSON.parse(savedData);
+                
+                for (const staffId in parsedData) {
+                    if (attendanceData[staffId]) {
+                        // Update personal password if saved
+                        if (parsedData[staffId].personalPassword) {
+                            attendanceData[staffId].personalPassword = parsedData[staffId].personalPassword;
+                        }
+                        
+                        // Update leaves
+                        for (const leaveType in parsedData[staffId].leaves) {
+                            if (attendanceData[staffId].leaves[leaveType]) {
+                                attendanceData[staffId].leaves[leaveType].taken = 
+                                    parsedData[staffId].leaves[leaveType].taken || 0;
+                                    
+                                if (leaveType === 'annual' && parsedData[staffId].leaves[leaveType].carriedForward) {
+                                    attendanceData[staffId].leaves[leaveType].carriedForward = 
+                                        parsedData[staffId].leaves[leaveType].carriedForward;
+                                }
+                            }
+                        }
+                        
+                        attendanceData[staffId].records = {...parsedData[staffId].records};
+                        
+                        if (parsedData[staffId].leaveDates) {
+                            attendanceData[staffId].leaveDates = {...parsedData[staffId].leaveDates};
+                        }
+                    }
+                }
+            }
+            
+            recalculateLeaveDates();
+        }
+
+        // Initialize login system
+        function initializeLogin() {
+            // Populate staff dropdown
+            const staffSelect = document.getElementById('staffSelect');
+            staffSelect.innerHTML = '<option value="">Select your name</option>';
+            
+            staffMembers.forEach(staff => {
+                const option = document.createElement('option');
+                option.value = staff.id;
+                option.textContent = `${staff.name} (ID: ${staff.id})`;
+                staffSelect.appendChild(option);
+            });
+            
+            // Set up login option buttons
+            document.getElementById('staffLoginOption').addEventListener('click', function() {
+                document.getElementById('staffLoginForm').style.display = 'block';
+                document.getElementById('adminLoginForm').style.display = 'none';
+                document.getElementById('staffLoginOption').style.backgroundColor = '#e8f4fd';
+                document.getElementById('adminLoginOption').style.backgroundColor = '#f8f9fa';
+            });
+            
+            document.getElementById('adminLoginOption').addEventListener('click', function() {
+                document.getElementById('adminLoginForm').style.display = 'block';
+                document.getElementById('staffLoginForm').style.display = 'none';
+                document.getElementById('adminLoginOption').style.backgroundColor = '#e8f4fd';
+                document.getElementById('staffLoginOption').style.backgroundColor = '#f8f9fa';
+            });
+            
+            // Staff login button
+            document.getElementById('staffLoginBtn').addEventListener('click', staffLogin);
+            
+            // Admin login button
+            document.getElementById('adminLoginBtn').addEventListener('click', adminLogin);
+            
+            // Enter key for login forms
+            document.getElementById('staffPassword').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') staffLogin();
+            });
+            
+            document.getElementById('adminPassword').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') adminLogin();
+            });
+        }
+
+        // Staff login function
+        function staffLogin() {
+            const staffId = document.getElementById('staffSelect').value;
+            const password = document.getElementById('staffPassword').value;
+            const message = document.getElementById('staffLoginMessage');
+            
+            if (!staffId) {
+                message.textContent = "Please select your name";
+                message.style.display = 'block';
+                return;
+            }
+            
+            const staff = staffMembers.find(s => s.id.toString() === staffId);
+            const savedPassword = attendanceData[staffId]?.personalPassword || staff.password;
+            
+            if (password === savedPassword) {
+                currentUser = staff;
+                isAdmin = false;
+                selectedStaffId = staff.id;
+                showMainSystem();
+                document.getElementById('currentUserName').textContent = staff.name;
+                document.getElementById('currentUserRole').textContent = staff.position;
+                document.getElementById('staffControls').style.display = 'block';
+                document.getElementById('adminControls').style.display = 'none';
+                
+                // Generate calendar for current month
+                const now = new Date();
+                const monthSelect = document.getElementById('myMonthSelect');
+                monthSelect.value = now.getMonth();
+                generateCalendar(now.getMonth(), false);
+                
+                // Set up staff controls
+                document.getElementById('myMonthSelect').addEventListener('change', function() {
+                    generateCalendar(this.value, false);
+                });
+                
+                document.getElementById('exportMyExcel').addEventListener('click', exportMyExcel);
+                document.getElementById('changePasswordBtn').addEventListener('click', showChangePasswordModal);
+            } else {
+                message.textContent = "Incorrect password. For first-time login, use your employee ID as password.";
+                message.style.display = 'block';
+            }
+        }
+
+        // Admin login function
+        function adminLogin() {
+            const password = document.getElementById('adminPassword').value;
+            const message = document.getElementById('adminLoginMessage');
+            
+            if (password === ADMIN_PASSWORD) {
+                isAdmin = true;
+                currentUser = { name: "Administrator", position: "Admin" };
+                showMainSystem();
+                document.getElementById('currentUserName').textContent = "Administrator";
+                document.getElementById('currentUserRole').textContent = "Admin";
+                document.getElementById('adminControls').style.display = 'block';
+                document.getElementById('staffControls').style.display = 'none';
+                
+                // Initialize admin interface
+                renderStaffSelector();
+                if (staffMembers.length > 0) {
+                    selectStaff(staffMembers[0].id);
+                }
+                
+                // Set up admin controls
+                document.getElementById('monthSelect').addEventListener('change', function() {
+                    generateCalendar(this.value, true);
+                });
+                
+                // Show password field for admin
+                document.getElementById('passwordContainer').style.display = 'flex';
+            } else {
+                message.textContent = "Incorrect admin password";
+                message.style.display = 'block';
+            }
+        }
+
+        // Show main system after login
+        function showMainSystem() {
+            document.getElementById('loginContainer').style.display = 'none';
+            document.getElementById('mainContainer').style.display = 'block';
+            
+            // Set up logout button
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+        }
+
+        // Logout function
+        function logout() {
+            currentUser = null;
+            isAdmin = false;
+            selectedStaffId = null;
+            isUnlocked = false;
+            
+            document.getElementById('mainContainer').style.display = 'none';
+            document.getElementById('loginContainer').style.display = 'block';
+            
+            // Reset forms
+            document.getElementById('staffSelect').value = '';
+            document.getElementById('staffPassword').value = '';
+            document.getElementById('adminPassword').value = '';
+            document.getElementById('staffLoginMessage').style.display = 'none';
+            document.getElementById('adminLoginMessage').style.display = 'none';
+            document.getElementById('staffLoginForm').style.display = 'none';
+            document.getElementById('adminLoginForm').style.display = 'none';
+            
+            // Reset styling
+            document.getElementById('staffLoginOption').style.backgroundColor = '#f8f9fa';
+            document.getElementById('adminLoginOption').style.backgroundColor = '#f8f9fa';
+        }
+
+        // Show login options
+        function showLoginOptions() {
+            document.getElementById('staffLoginForm').style.display = 'none';
+            document.getElementById('adminLoginForm').style.display = 'none';
+            document.getElementById('staffLoginOption').style.backgroundColor = '#f8f9fa';
+            document.getElementById('adminLoginOption').style.backgroundColor = '#f8f9fa';
+        }
+
+        // Show change password modal
+        function showChangePasswordModal() {
+            document.getElementById('oldPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+            document.getElementById('passwordMessage').style.display = 'none';
+            document.getElementById('changePasswordModal').style.display = 'flex';
+        }
+
+        // Change password function
+        function changePassword() {
+            const oldPassword = document.getElementById('oldPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const message = document.getElementById('passwordMessage');
+            
+            // Validate
+            if (!oldPassword || !newPassword || !confirmPassword) {
+                message.textContent = "Please fill in all fields";
+                message.style.display = 'block';
+                return;
+            }
+            
+            if (newPassword !== confirmPassword) {
+                message.textContent = "New passwords do not match";
+                message.style.display = 'block';
+                return;
+            }
+            
+            if (newPassword.length < 4) {
+                message.textContent = "Password must be at least 4 characters";
+                message.style.display = 'block';
+                return;
+            }
+            
+            // Verify old password
+            const currentPassword = attendanceData[selectedStaffId].personalPassword;
+            if (oldPassword !== currentPassword) {
+                message.textContent = "Current password is incorrect";
+                message.style.display = 'block';
+                return;
+            }
+            
+            // Update password
+            attendanceData[selectedStaffId].personalPassword = newPassword;
+            
+            // Save to localStorage
+            localStorage.setItem('Attendance2026', JSON.stringify(attendanceData));
+            
+            // Close modal and show success
+            document.getElementById('changePasswordModal').style.display = 'none';
+            alert("Password changed successfully!");
+        }
+
+        // Recalculate leave dates from records
+        function recalculateLeaveDates() {
+            for (const staffId in attendanceData) {
+                const staffData = attendanceData[staffId];
+                
+                // Reset leave dates
+                for (const leaveType in staffData.leaveDates) {
+                    staffData.leaveDates[leaveType] = [];
+                }
+                
+                // Process all records
+                for (const dateKey in staffData.records) {
+                    const record = staffData.records[dateKey];
+                    const status = record.status;
+                    
+                    if (status.includes('AL')) {
+                        const days = status === 'AL0.5' ? 0.5 : 1;
+                        staffData.leaveDates.annual.push({date: dateKey, days: days});
+                    } else if (status === 'MC') {
+                        staffData.leaveDates.sick.push({date: dateKey, days: 1});
+                    } else if (status === 'HL') {
+                        staffData.leaveDates.hospitalization.push({date: dateKey, days: 1});
+                    } else if (status === 'ML') {
+                        staffData.leaveDates.maternity.push({date: dateKey, days: 1});
+                    } else if (status === 'PL') {
+                        staffData.leaveDates.paternity.push({date: dateKey, days: 1});
+                    } else if (status === 'MTL') {
+                        staffData.leaveDates.matrimonial.push({date: dateKey, days: 1});
+                    } else if (status === 'BL') {
+                        staffData.leaveDates.bereavement.push({date: dateKey, days: 1});
+                    } else if (status.includes('UPL')) {
+                        const days = status === 'UPL0.5' ? 0.5 : 1;
+                        staffData.leaveDates.unpaid.push({date: dateKey, days: days});
+                    }
+                }
+            }
+        }
+
+        // Render staff selector (admin only)
+        function renderStaffSelector() {
+            const staffSelector = document.getElementById('staffSelector');
+            staffSelector.innerHTML = '';
+            
+            staffMembers.forEach(staff => {
+                const card = document.createElement('div');
+                card.className = 'staff-card';
+                card.dataset.id = staff.id;
+                if (selectedStaffId === staff.id) {
+                    card.classList.add('selected');
+                }
+                
+                card.innerHTML = `
+                    <h3>${staff.name}</h3>
+                    <p>${staff.position}</p>
+                    <small>ID: ${staff.id} | Joined: ${new Date(staff.joinDate).toLocaleDateString()}</small>
+                `;
+                
+                card.addEventListener('click', () => selectStaff(staff.id));
+                staffSelector.appendChild(card);
+            });
+        }
+
+        // Select a staff member (admin only)
+        function selectStaff(staffId) {
+            selectedStaffId = staffId;
+            renderStaffSelector();
+            document.getElementById('currentStaffName').textContent = 
+                staffMembers.find(staff => staff.id === staffId).name;
+            updateLeaveCounts();
+            generateCalendar(document.getElementById('monthSelect').value, true);
+        }
+
+        // Update leave counts display
+        function updateLeaveCounts() {
+            if (!selectedStaffId) return;
+            
+            const leaveCounts = document.getElementById('leaveCounts');
+            const staff = staffMembers.find(s => s.id === selectedStaffId);
+            const leaves = attendanceData[selectedStaffId].leaves;
+            const leaveDates = attendanceData[selectedStaffId].leaveDates;
+            
+            const joinDateObj = new Date(staff.joinDate);
+            const joinMonth = joinDateObj.getMonth() + 1;
+            const joinYear = joinDateObj.getFullYear();
+            const yearsIn2026 = 2026 - joinYear;
+            
+            // Calculate sick leave tier
+            let sickLeaveTier = "";
+            if (yearsIn2026 <= 2) {
+                sickLeaveTier = "Years 1-2: 14 days";
+            } else if (yearsIn2026 >= 3 && yearsIn2026 <= 5) {
+                sickLeaveTier = "Years 3-5: 18 days";
+            } else if (yearsIn2026 >= 6) {
+                sickLeaveTier = "Year 6+: 22 days";
+            }
+            
+            // Calculate annual leave progression
+            let progression = [];
+            const currentYear = 2026;
+            
+            for (let year = joinYear; year <= currentYear; year++) {
+                const yearsFromJoin = year - joinYear;
+                let leaveForYear = 12;
+                
+                if (joinMonth < 10) {
+                    if (yearsFromJoin >= 2) {
+                        const blockNumber = Math.floor((yearsFromJoin - 2) / 2) + 1;
+                        leaveForYear += blockNumber;
+                    }
+                } else {
+                    if (yearsFromJoin >= 3) {
+                        const blockNumber = Math.floor((yearsFromJoin - 3) / 2) + 1;
+                        leaveForYear += blockNumber;
+                    }
+                }
+                
+                leaveForYear = Math.min(leaveForYear, 18);
+                progression.push({year: year, days: leaveForYear});
+            }
+            
+            const totalAnnual = leaves.annual.entitled + leaves.annual.carriedForward;
+            const remainingAnnual = totalAnnual - leaves.annual.taken;
+            
+            const progressionText = progression.slice(Math.max(0, progression.length - 5)).map(p => 
+                `${p.year}: ${p.days} days`
+            ).join(', ');
+            
+            leaveCounts.innerHTML = `
+                <div class="leave-type">
+                    <h4>Annual Leave <span class="tooltip">ℹ️<span class="tooltiptext">Joined: ${joinMonth < 10 ? 'Before' : 'On/After'} October ${joinYear}<br>Years in 2026: ${yearsIn2026}<br>Recent progression: ${progressionText}<br>Entitlement for 2026: ${leaves.annual.entitled} days<br>Carried Forward: ${leaves.annual.carriedForward} days</span></span></h4>
+                    <div class="remaining">${remainingAnnual} days remaining</div>
+                    <div>Total: ${totalAnnual} days (${leaves.annual.entitled} + ${leaves.annual.carriedForward})</div>
+                    <div>Taken: ${leaves.annual.taken} days</div>
+                    ${leaveDates.annual.length > 0 ? `
+                        <button class="show-dates-btn" onclick="toggleLeaveDates('annual')">Show Dates (${leaveDates.annual.length})</button>
+                        <div class="leave-dates" id="annual-dates" style="display: none;">
+                            ${leaveDates.annual.map(item => 
+                                `<div class="leave-date-item">
+                                    <span>${formatDate(item.date)}</span>
+                                    <span>${item.days} day(s)</span>
+                                </div>`
+                            ).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+                <div class="leave-type">
+                    <h4>Sick Leave <span class="tooltip">ℹ️<span class="tooltiptext">Years of service: ${yearsIn2026}<br>${sickLeaveTier}<br>Entitlement for 2026: ${leaves.sick.entitled} days</span></span></h4>
+                    <div class="remaining">${leaves.sick.entitled - leaves.sick.taken} days remaining</div>
+                    <div>Taken: ${leaves.sick.taken} days</div>
+                    ${leaveDates.sick.length > 0 ? `
+                        <button class="show-dates-btn" onclick="toggleLeaveDates('sick')">Show Dates (${leaveDates.sick.length})</button>
+                        <div class="leave-dates" id="sick-dates" style="display: none;">
+                            ${leaveDates.sick.map(item => 
+                                `<div class="leave-date-item">
+                                    <span>${formatDate(item.date)}</span>
+                                    <span>${item.days} day(s)</span>
+                                </div>`
+                            ).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+                <div class="leave-type">
+                    <h4>Hospitalization</h4>
+                    <div class="remaining">${leaves.hospitalization.entitled - leaves.hospitalization.taken} days remaining</div>
+                    <div>Taken: ${leaves.hospitalization.taken} days</div>
+                    ${leaveDates.hospitalization.length > 0 ? `
+                        <button class="show-dates-btn" onclick="toggleLeaveDates('hospitalization')">Show Dates (${leaveDates.hospitalization.length})</button>
+                        <div class="leave-dates" id="hospitalization-dates" style="display: none;">
+                            ${leaveDates.hospitalization.map(item => 
+                                `<div class="leave-date-item">
+                                    <span>${formatDate(item.date)}</span>
+                                    <span>${item.days} day(s)</span>
+                                </div>`
+                            ).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+                ${staff.gender === 'female' ? `
+                <div class="leave-type">
+                    <h4>Maternity Leave</h4>
+                    <div class="remaining">${leaves.maternity.entitled - leaves.maternity.taken} days remaining</div>
+                    <div>Taken: ${leaves.maternity.taken} days</div>
+                    ${leaveDates.maternity.length > 0 ? `
+                        <button class="show-dates-btn" onclick="toggleLeaveDates('maternity')">Show Dates (${leaveDates.maternity.length})</button>
+                        <div class="leave-dates" id="maternity-dates" style="display: none;">
+                            ${leaveDates.maternity.map(item => 
+                                `<div class="leave-date-item">
+                                    <span>${formatDate(item.date)}</span>
+                                    <span>${item.days} day(s)</span>
+                                </div>`
+                            ).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+                ` : `
+                <div class="leave-type">
+                    <h4>Paternity Leave</h4>
+                    <div class="remaining">${leaves.paternity.entitled - leaves.paternity.taken} days remaining</div>
+                    <div>Taken: ${leaves.paternity.taken} days</div>
+                    ${leaveDates.paternity.length > 0 ? `
+                        <button class="show-dates-btn" onclick="toggleLeaveDates('paternity')">Show Dates (${leaveDates.paternity.length})</button>
+                        <div class="leave-dates" id="paternity-dates" style="display: none;">
+                            ${leaveDates.paternity.map(item => 
+                                `<div class="leave-date-item">
+                                    <span>${formatDate(item.date)}</span>
+                                    <span>${item.days} day(s)</span>
+                                </div>`
+                            ).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+                `}
+                <div class="leave-type">
+                    <h4>Matrimonial Leave</h4>
+                    <div class="remaining">${leaves.matrimonial.entitled - leaves.matrimonial.taken} days remaining</div>
+                    <div>Taken: ${leaves.matrimonial.taken} days</div>
+                    ${leaveDates.matrimonial.length > 0 ? `
+                        <button class="show-dates-btn" onclick="toggleLeaveDates('matrimonial')">Show Dates (${leaveDates.matrimonial.length})</button>
+                        <div class="leave-dates" id="matrimonial-dates" style="display: none;">
+                            ${leaveDates.matrimonial.map(item => 
+                                `<div class="leave-date-item">
+                                    <span>${formatDate(item.date)}</span>
+                                    <span>${item.days} day(s)</span>
+                                </div>`
+                            ).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+                <div class="leave-type">
+                    <h4>Bereavement Leave</h4>
+                    <div class="remaining">${leaves.bereavement.entitled - leaves.bereavement.taken} days remaining</div>
+                    <div>Taken: ${leaves.bereavement.taken} days</div>
+                    ${leaveDates.bereavement.length > 0 ? `
+                        <button class="show-dates-btn" onclick="toggleLeaveDates('bereavement')">Show Dates (${leaveDates.bereavement.length})</button>
+                        <div class="leave-dates" id="bereavement-dates" style="display: none;">
+                            ${leaveDates.bereavement.map(item => 
+                                `<div class="leave-date-item">
+                                    <span>${formatDate(item.date)}</span>
+                                    <span>${item.days} day(s)</span>
+                                </div>`
+                            ).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+                <div class="leave-type">
+                    <h4>Unpaid Leave</h4>
+                    <div class="remaining">Taken: ${leaves.unpaid.taken} days</div>
+                    ${leaveDates.unpaid.length > 0 ? `
+                        <button class="show-dates-btn" onclick="toggleLeaveDates('unpaid')">Show Dates (${leaveDates.unpaid.length})</button>
+                        <div class="leave-dates" id="unpaid-dates" style="display: none;">
+                            ${leaveDates.unpaid.map(item => 
+                                `<div class="leave-date-item">
+                                    <span>${formatDate(item.date)}</span>
+                                    <span>${item.days} day(s)</span>
+                                </div>`
+                            ).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        // Toggle display of leave dates
+        function toggleLeaveDates(leaveType) {
+            const element = document.getElementById(`${leaveType}-dates`);
+            if (element) {
+                if (element.style.display === 'none' || element.style.display === '') {
+                    element.style.display = 'block';
+                    event.target.textContent = 'Hide Dates';
+                } else {
+                    element.style.display = 'none';
+                    event.target.textContent = 'Show Dates';
+                }
+            }
+        }
+
+        // Format date
+        function formatDate(dateStr) {
+            const [year, month, day] = dateStr.split('-');
+            return `${day}/${month}/${year}`;
+        }
+
+        // Filter staff (admin only)
+        function filterStaff() {
+            const searchText = document.getElementById('employeeSearch').value.toLowerCase();
+            const staffCards = document.querySelectorAll('.staff-card');
+            
+            staffCards.forEach(card => {
+                const staffName = card.querySelector('h3').textContent.toLowerCase();
+                const staffPosition = card.querySelector('p').textContent.toLowerCase();
+                const staffId = card.querySelector('small').textContent.toLowerCase();
+                
+                if (staffName.includes(searchText) || 
+                    staffPosition.includes(searchText) || 
+                    staffId.includes(searchText)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // Generate calendar (modified for both admin and staff)
+        function generateCalendar(month, isAdminView) {
+            if (!selectedStaffId) return;
+            
+            currentMonth = month;
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+            
+            const year = 2026;
+            const daysInMonth = new Date(year, parseInt(month) + 1, 0).getDate();
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, parseInt(month), day);
+                const dayOfWeek = date.getDay();
+                const dateStr = `${year}/${parseInt(month) + 1}/${day}`;
+                const dateKey = `${year}-${String(parseInt(month) + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                
+                const tr = document.createElement('tr');
+                
+                // Highlight weekends
+                if (dayOfWeek === 0 || dayOfWeek === 6) {
+                    tr.classList.add('weekend');
+                }
+                
+                // Check if holiday
+                const holiday = holidays.find(h => h.date === dateStr);
+                if (holiday) {
+                    tr.classList.add('holiday');
+                }
+                
+                // Get saved data
+                const savedData = attendanceData[selectedStaffId].records[dateKey] || { 
+                    status: holiday ? 'PH' : (dayOfWeek === 0 || dayOfWeek === 6 ? 'Weekend' : 'Present'), 
+                    remarks: holiday ? holiday.name : (dayOfWeek === 0 || dayOfWeek === 6 ? 'Weekend' : '') 
+                };
+                
+                // For staff view, show read-only status
+                let statusCell = '';
+                if (isAdminView && isUnlocked) {
+                    statusCell = `
+                        <select class="status-select" data-date="${dateKey}" onchange="saveAttendanceData('${dateKey}', this.value, null)">
+                            <option value="Present" ${savedData.status === 'Present' ? 'selected' : ''}>Present</option>
+                            <option value="AL" ${savedData.status === 'AL' ? 'selected' : ''} ${holiday || dayOfWeek === 0 || dayOfWeek === 6 ? 'disabled' : ''}>Annual Leave</option>
+                            <option value="AL0.5" ${savedData.status === 'AL0.5' ? 'selected' : ''} ${holiday || dayOfWeek === 0 || dayOfWeek === 6 ? 'disabled' : ''}>0.5 Annual Leave</option>
+                            <option value="MC" ${savedData.status === 'MC' ? 'selected' : ''} ${holiday || dayOfWeek === 0 || dayOfWeek === 6 ? 'disabled' : ''}>Medical Leave</option>
+                            <option value="HL" ${savedData.status === 'HL' ? 'selected' : ''} ${holiday || dayOfWeek === 0 || dayOfWeek === 6 ? 'disabled' : ''}>Hospitalization Leave</option>
+                            <option value="ML" ${savedData.status === 'ML' ? 'selected' : ''} ${holiday || dayOfWeek === 0 || dayOfWeek === 6 ? 'disabled' : ''}>Maternity Leave</option>
+                            <option value="PL" ${savedData.status === 'PL' ? 'selected' : ''} ${holiday || dayOfWeek === 0 || dayOfWeek === 6 ? 'disabled' : ''}>Paternity Leave</option>
+                            <option value="MTL" ${savedData.status === 'MTL' ? 'selected' : ''} ${holiday || dayOfWeek === 0 || dayOfWeek === 6 ? 'disabled' : ''}>Matrimonial Leave</option>
+                            <option value="BL" ${savedData.status === 'BL' ? 'selected' : ''} ${holiday || dayOfWeek === 0 || dayOfWeek === 6 ? 'disabled' : ''}>Bereavement Leave</option>
+                            <option value="UPL" ${savedData.status === 'UPL' ? 'selected' : ''} ${holiday || dayOfWeek === 0 || dayOfWeek === 6 ? 'disabled' : ''}>Unpaid Leave</option>
+                            <option value="UPL0.5" ${savedData.status === 'UPL0.5' ? 'selected' : ''} ${holiday || dayOfWeek === 0 || dayOfWeek === 6 ? 'disabled' : ''}>0.5 Unpaid Leave</option>
+                            <option value="Absent" ${savedData.status === 'Absent' ? 'selected' : ''} ${holiday || dayOfWeek === 0 || dayOfWeek === 6 ? 'disabled' : ''}>Absent</option>
+                            ${holiday ? '<option value="PH" selected>Public Holiday</option>' : ''}
+                            ${(dayOfWeek === 0 || dayOfWeek === 6) && !holiday ? '<option value="Weekend" selected>Weekend</option>' : ''}
+                        </select>
+                    `;
+                } else {
+                    // Staff view - read only
+                    statusCell = `<span>${savedData.status || 'Present'}</span>`;
+                }
+                
+                // Remarks - read only for staff
+                let remarksCell = '';
+                if (isAdminView && isUnlocked) {
+                    remarksCell = `<textarea data-date="${dateKey}" onchange="saveAttendanceData('${dateKey}', null, this.value)">${savedData.remarks || ''}</textarea>`;
+                } else {
+                    remarksCell = `<span>${savedData.remarks || ''}</span>`;
+                }
+                
+                tr.innerHTML = `
+                    <td>${day}/${parseInt(month) + 1}/${year}</td>
+                    <td>${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][dayOfWeek]}</td>
+                    <td>${statusCell}</td>
+                    <td class="remarks-cell">${remarksCell}</td>
+                `;
+                
+                tableBody.appendChild(tr);
+            }
+        }
+
+        // Save attendance data (admin only)
+        function saveAttendanceData(date, status, remarks) {
+            if (!selectedStaffId || !isUnlocked || !isAdmin) return;
+            
+            const staffData = attendanceData[selectedStaffId];
+            const leaveDates = staffData.leaveDates;
+            const previousStatus = staffData.records[date] ? staffData.records[date].status : null;
+            
+            // Initialize if not exists
+            if (!staffData.records[date]) {
+                staffData.records[date] = {};
+            }
+            
+            // Update status if provided
+            if (status !== null) {
+                // Remove previous status from leave dates
+                if (previousStatus && previousStatus.includes('AL')) {
+                    const days = previousStatus === 'AL0.5' ? 0.5 : 1;
+                    staffData.leaves.annual.taken = Math.max(0, staffData.leaves.annual.taken - days);
+                    leaveDates.annual = leaveDates.annual.filter(item => item.date !== date);
+                } else if (previousStatus === 'MC') {
+                    staffData.leaves.sick.taken = Math.max(0, staffData.leaves.sick.taken - 1);
+                    leaveDates.sick = leaveDates.sick.filter(item => item.date !== date);
+                } else if (previousStatus === 'HL') {
+                    staffData.leaves.hospitalization.taken = Math.max(0, staffData.leaves.hospitalization.taken - 1);
+                    leaveDates.hospitalization = leaveDates.hospitalization.filter(item => item.date !== date);
+                } else if (previousStatus === 'ML') {
+                    staffData.leaves.maternity.taken = Math.max(0, staffData.leaves.maternity.taken - 1);
+                    leaveDates.maternity = leaveDates.maternity.filter(item => item.date !== date);
+                } else if (previousStatus === 'PL') {
+                    staffData.leaves.paternity.taken = Math.max(0, staffData.leaves.paternity.taken - 1);
+                    leaveDates.paternity = leaveDates.paternity.filter(item => item.date !== date);
+                } else if (previousStatus === 'MTL') {
+                    staffData.leaves.matrimonial.taken = Math.max(0, staffData.leaves.matrimonial.taken - 1);
+                    leaveDates.matrimonial = leaveDates.matrimonial.filter(item => item.date !== date);
+                } else if (previousStatus === 'BL') {
+                    staffData.leaves.bereavement.taken = Math.max(0, staffData.leaves.bereavement.taken - 1);
+                    leaveDates.bereavement = leaveDates.bereavement.filter(item => item.date !== date);
+                } else if (previousStatus === 'UPL') {
+                    staffData.leaves.unpaid.taken = Math.max(0, staffData.leaves.unpaid.taken - 1);
+                    leaveDates.unpaid = leaveDates.unpaid.filter(item => item.date !== date);
+                } else if (previousStatus === 'UPL0.5') {
+                    staffData.leaves.unpaid.taken = Math.max(0, staffData.leaves.unpaid.taken - 0.5);
+                    leaveDates.unpaid = leaveDates.unpaid.filter(item => item.date !== date);
+                }
+                
+                // Update with new status
+                staffData.records[date].status = status;
+                
+                // Add new status to leave dates
+                if (status.includes('AL')) {
+                    const days = status === 'AL0.5' ? 0.5 : 1;
+                    staffData.leaves.annual.taken += days;
+                    leaveDates.annual.push({date: date, days: days});
+                } else if (status === 'MC') {
+                    staffData.leaves.sick.taken += 1;
+                    leaveDates.sick.push({date: date, days: 1});
+                } else if (status === 'HL') {
+                    staffData.leaves.hospitalization.taken += 1;
+                    leaveDates.hospitalization.push({date: date, days: 1});
+                } else if (status === 'ML') {
+                    staffData.leaves.maternity.taken += 1;
+                    leaveDates.maternity.push({date: date, days: 1});
+                } else if (status === 'PL') {
+                    staffData.leaves.paternity.taken += 1;
+                    leaveDates.paternity.push({date: date, days: 1});
+                } else if (status === 'MTL') {
+                    staffData.leaves.matrimonial.taken += 1;
+                    leaveDates.matrimonial.push({date: date, days: 1});
+                } else if (status === 'BL') {
+                    staffData.leaves.bereavement.taken += 1;
+                    leaveDates.bereavement.push({date: date, days: 1});
+                } else if (status === 'UPL') {
+                    staffData.leaves.unpaid.taken += 1;
+                    leaveDates.unpaid.push({date: date, days: 1});
+                } else if (status === 'UPL0.5') {
+                    staffData.leaves.unpaid.taken += 0.5;
+                    leaveDates.unpaid.push({date: date, days: 0.5});
+                }
+            }
+            
+            // Update remarks if provided
+            if (remarks !== null) {
+                staffData.records[date].remarks = remarks;
+            }
+            
+            // Save to localStorage
+            localStorage.setItem('Attendance2026', JSON.stringify(attendanceData));
+            
+            // Update leave counts display
+            updateLeaveCounts();
+        }
+
+        // Show carry forward modal (admin only)
+        function showCarryForwardModal() {
+            if (!isAdmin) return;
+            
+            const modal = document.getElementById('carryForwardModal');
+            const staffList = document.getElementById('carryForwardStaffList');
+            const actions = document.getElementById('carryForwardActions');
+            
+            // Reset the modal state
+            document.getElementById('carryForwardPassword').value = '';
+            staffList.style.display = 'none';
+            actions.style.display = 'none';
+            isCarryForwardUnlocked = false;
+            
+            modal.style.display = 'flex';
+        }
+
+        // Verify carry forward password (admin only)
+        function verifyCarryForwardPassword() {
+            const passwordInput = document.getElementById('carryForwardPassword');
+            const staffList = document.getElementById('carryForwardStaffList');
+            const actions = document.getElementById('carryForwardActions');
+            
+            if (passwordInput.value === ADMIN_PASSWORD) {
+                isCarryForwardUnlocked = true;
+                passwordInput.style.borderColor = '#2ecc71';
+                passwordInput.disabled = true;
+                
+                // Show staff list and actions
+                staffList.innerHTML = '';
+                
+                staffMembers.forEach(staff => {
+                    const carriedForward = attendanceData[staff.id].leaves.annual.carriedForward || 0;
+                    
+                    const staffDiv = document.createElement('div');
+                    staffDiv.className = 'carry-forward-input';
+                    staffDiv.innerHTML = `
+                        <label for="carryForward-${staff.id}">${staff.name} (ID: ${staff.id})</label>
+                        <input type="number" id="carryForward-${staff.id}" min="0" max="60" value="${carriedForward}" placeholder="Days carried forward">
+                    `;
+                    
+                    staffList.appendChild(staffDiv);
+                });
+                
+                staffList.style.display = 'block';
+                actions.style.display = 'block';
+                
+                // Update verify button
+                document.getElementById('verifyCarryForwardPassword').textContent = "Verified";
+                document.getElementById('verifyCarryForwardPassword').style.backgroundColor = '#2ecc71';
+                document.getElementById('verifyCarryForwardPassword').disabled = true;
+                
+            } else {
+                passwordInput.style.borderColor = '#e74c3c';
+                alert("Incorrect admin password. Please try again.");
+            }
+        }
+
+        // Save carry forward data (admin only)
+        function saveCarryForwardData() {
+            if (!isCarryForwardUnlocked || !isAdmin) return;
+            
+            staffMembers.forEach(staff => {
+                const input = document.getElementById(`carryForward-${staff.id}`);
+                if (input) {
+                    const days = parseInt(input.value) || 0;
+                    attendanceData[staff.id].leaves.annual.carriedForward = days;
+                }
+            });
+            
+            // Save to localStorage
+            localStorage.setItem('Attendance2026', JSON.stringify(attendanceData));
+            
+            // Update display if current staff is selected
+            if (selectedStaffId) {
+                updateLeaveCounts();
+            }
+            
+            // Close modal
+            document.getElementById('carryForwardModal').style.display = 'none';
+            alert("Carry forward data saved successfully!");
+        }
+
+        // Export to Excel (admin - all staff or selected)
+        document.getElementById('exportExcel').addEventListener('click', function() {
+            if (!isAdmin || !selectedStaffId) {
+                alert("Admin access required.");
+                return;
+            }
+            
+            const staff = staffMembers.find(s => s.id === selectedStaffId);
+            const month = document.getElementById('monthSelect').selectedOptions[0].text;
+            
+            // Create a new workbook
+            const wb = XLSX.utils.book_new();
+            
+            // Prepare data for export
+            const exportData = [
+                [`Staff Name: ${staff.name}`],
+                [`Staff ID: ${staff.id}`],
+                [`Position: ${staff.position}`],
+                [`Month: ${month} 2026`],
+                [`Join Date: ${new Date(staff.joinDate).toLocaleDateString()}`],
+                [`Annual Leave Carried Forward: ${attendanceData[staff.id].leaves.annual.carriedForward} days`],
+                [''], // Empty row
+                ['Date', 'Day', 'Status', 'Remarks'] // Header row
+            ];
+            
+            // Get the year and month for data extraction
+            const year = 2026;
+            const monthNum = parseInt(document.getElementById('monthSelect').value);
+            const daysInMonth = new Date(year, monthNum + 1, 0).getDate();
+            
+            // Add each day's data
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, monthNum, day);
+                const dayOfWeek = date.getDay();
+                const dateKey = `${year}-${String(monthNum + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                
+                // Get the saved data for this date
+                const savedData = attendanceData[selectedStaffId].records[dateKey] || {};
+                
+                // Determine what to show in the status column
+                let statusDisplay = '';
+                if (savedData.status) {
+                    statusDisplay = savedData.status;
+                } else {
+                    // Check if it's a holiday
+                    const dateStr = `${year}/${monthNum + 1}/${day}`;
+                    const holiday = holidays.find(h => h.date === dateStr);
+                    
+                    if (holiday) {
+                        statusDisplay = 'PH';
+                    } else if (dayOfWeek === 0 || dayOfWeek === 6) {
+                        statusDisplay = 'Weekend';
+                    } else {
+                        statusDisplay = 'Present';
+                    }
+                }
+                
+                // Add the row to export data
+                exportData.push([
+                    `${day}/${monthNum + 1}/${year}`,
+                    ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][dayOfWeek],
+                    statusDisplay,
+                    savedData.remarks || ''
+                ]);
+            }
+            
+            // Create worksheet from data
+            const ws = XLSX.utils.aoa_to_sheet(exportData);
+            
+            // Add worksheet to workbook
+            XLSX.utils.book_append_sheet(wb, ws, "Attendance");
+            
+            // Export the file
+            XLSX.writeFile(wb, `Attendance_${staff.name}_${staff.id}_${month}_2026.xlsx`);
+        });
+
+        // Export to Excel (staff - own data only)
+        function exportMyExcel() {
+            if (!selectedStaffId) return;
+            
+            const staff = staffMembers.find(s => s.id === selectedStaffId);
+            const month = document.getElementById('myMonthSelect').selectedOptions[0].text;
+            
+            // Create a new workbook
+            const wb = XLSX.utils.book_new();
+            
+            // Prepare data for export
+            const exportData = [
+                [`Staff Name: ${staff.name}`],
+                [`Staff ID: ${staff.id}`],
+                [`Position: ${staff.position}`],
+                [`Month: ${month} 2026`],
+                [`Join Date: ${new Date(staff.joinDate).toLocaleDateString()}`],
+                [`Annual Leave Carried Forward: ${attendanceData[staff.id].leaves.annual.carriedForward} days`],
+                [''], // Empty row
+                ['Date', 'Day', 'Status', 'Remarks'] // Header row
+            ];
+            
+            // Get the year and month for data extraction
+            const year = 2026;
+            const monthNum = parseInt(document.getElementById('myMonthSelect').value);
+            const daysInMonth = new Date(year, monthNum + 1, 0).getDate();
+            
+            // Add each day's data
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, monthNum, day);
+                const dayOfWeek = date.getDay();
+                const dateKey = `${year}-${String(monthNum + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                
+                // Get the saved data for this date
+                const savedData = attendanceData[selectedStaffId].records[dateKey] || {};
+                
+                // Determine what to show in the status column
+                let statusDisplay = '';
+                if (savedData.status) {
+                    statusDisplay = savedData.status;
+                } else {
+                    // Check if it's a holiday
+                    const dateStr = `${year}/${monthNum + 1}/${day}`;
+                    const holiday = holidays.find(h => h.date === dateStr);
+                    
+                    if (holiday) {
+                        statusDisplay = 'PH';
+                    } else if (dayOfWeek === 0 || dayOfWeek === 6) {
+                        statusDisplay = 'Weekend';
+                    } else {
+                        statusDisplay = 'Present';
+                    }
+                }
+                
+                // Add the row to export data
+                exportData.push([
+                    `${day}/${monthNum + 1}/${year}`,
+                    ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][dayOfWeek],
+                    statusDisplay,
+                    savedData.remarks || ''
+                ]);
+            }
+            
+            // Create worksheet from data
+            const ws = XLSX.utils.aoa_to_sheet(exportData);
+            
+            // Add worksheet to workbook
+            XLSX.utils.book_append_sheet(wb, ws, "My_Attendance");
+            
+            // Export the file
+            XLSX.writeFile(wb, `My_Attendance_${month}_2026.xlsx`);
+        }
+
+        // Unlock editing for admin
+        document.getElementById('unlockBtn').addEventListener('click', function() {
+            const passwordInput = document.getElementById('passwordInput');
+            if (passwordInput.value === ADMIN_PASSWORD) {
+                isUnlocked = true;
+                passwordInput.style.borderColor = '#2ecc71';
+                passwordInput.disabled = true;
+                this.textContent = "Editing Unlocked";
+                this.style.backgroundColor = '#2ecc71';
+                this.disabled = true;
+                
+                // Enable all selects and textareas for admin view
+                document.querySelectorAll('.status-select, textarea').forEach(el => {
+                    el.disabled = false;
+                });
+                
+                // Regenerate calendar with editable fields
+                generateCalendar(document.getElementById('monthSelect').value, true);
+                
+                alert("Editing unlocked successfully.");
+            } else {
+                passwordInput.style.borderColor = '#e74c3c';
+                alert("Incorrect admin password. Please try again.");
+            }
+        });
+
+        // Carry forward button click (admin only)
+        document.getElementById('carryForwardBtn').addEventListener('click', function() {
+            if (!isAdmin) {
+                alert("Admin access required.");
+                return;
+            }
+            showCarryForwardModal();
+        });
+
+        // Verify carry forward password
+        document.getElementById('verifyCarryForwardPassword').addEventListener('click', function() {
+            verifyCarryForwardPassword();
+        });
+
+        // Save carry forward data
+        document.getElementById('saveCarryForwardBtn').addEventListener('click', function() {
+            saveCarryForwardData();
+        });
+
+        // Close carry forward modal
+        document.getElementById('closeCarryForwardModal').addEventListener('click', function() {
+            document.getElementById('carryForwardModal').style.display = 'none';
+        });
+
+        // Save password button
+        document.getElementById('savePasswordBtn').addEventListener('click', function() {
+            changePassword();
+        });
+
+        // Close password modal
+        document.getElementById('closePasswordModal').addEventListener('click', function() {
+            document.getElementById('changePasswordModal').style.display = 'none';
+        });
+
+        // Initialize everything when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeStaffData();
+            initializeLogin();
+            
+            // Check if user was already logged in (from localStorage)
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                const userData = JSON.parse(savedUser);
+                // For security, don't auto-login - force fresh login
+            }
+        });
+    </script>
+</body>
+</html>
